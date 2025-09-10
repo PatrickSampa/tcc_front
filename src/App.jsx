@@ -4,24 +4,41 @@
 import { useState } from 'react'
 import Navbar from './components/Navbar.jsx'
 import FlightsSearch from './components/FlightsSearch.jsx'
+import FlightsResults from './components/FlightsResults.jsx'
 
 function App() {
   const [active, setActive] = useState('dashboard')
   const [base, setBase] = useState('azul')
-  const [toast, setToast] = useState(null)
+  const [toast] = useState(null)
+  const [mode, setMode] = useState('search') // 'search' | 'results'
+  const [lastResults, setLastResults] = useState(null)
 
   const navLinks = [
     /* { key: 'dashboard', label: 'Dashboard', href: '#' },
     { key: 'alunos', label: 'Alunos', href: '#' },
     { key: 'orientadores', label: 'Orientadores', href: '#' },
     { key: 'projetos', label: 'Projetos', href: '#' }, */
-    { key: 'voos', label: 'Voos', href: '#' },
-/*     { key: 'config', label: 'Configurações', href: '#' } */
+    { key: 'Latam', label: 'Latam', href: '#' },
+    { key: 'Azul', label: 'Azul', href: '#' },
+    { key: 'Historico', label: 'Historico', href: '#' },
   ]
 
   return (
     <>
-      <Navbar links={navLinks} active={active} onChange={setActive} />
+      <Navbar
+        links={navLinks}
+        active={active}
+        onChange={(key) => {
+          setActive(key)
+          // mapear active -> base
+          if (key === 'Azul') setBase('azul')
+          else if (key === 'Latam') setBase('latam')
+          else if (key === 'Historico') setBase('historico')
+          // ao trocar de aba, voltar ao modo de busca
+          setMode('search')
+          setLastResults(null)
+        }}
+      />
       <div style={{ position: 'fixed', top: 12, right: 12, zIndex: 100 }}>
         {toast && (
           <div style={{
@@ -40,43 +57,23 @@ function App() {
       </div>
 
       <div style={{ maxWidth: 1200, margin: '0 auto', padding: '1rem' }}>
-        {active === 'voos' ? (
+        {['Latam', 'Azul', 'Historico'].includes(active) ? (
           <>
-            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
-              <span style={{ color: '#9ca3af', fontSize: 12 }}>Base de dados:</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setBase('azul')
-                  const now = new Date()
-                  setToast({ title: 'Base alterada para AZUL', subtitle: `às ${now.toLocaleTimeString()}` })
-                  setTimeout(() => setToast(null), 2500)
+            {mode === 'search' && (
+              <FlightsSearch
+                base={base}
+                onSearch={(data) => {
+                  setLastResults(data)
+                  setMode('results')
                 }}
-                style={{ padding: '0.45rem 0.65rem', borderRadius: 8, border: '1px solid', borderColor: base === 'azul' ? '#0ea5e9' : '#334155', background: 'transparent', color: '#e5e7eb', cursor: 'pointer' }}
-              >Azul</button>
-              <button
-                type="button"
-                onClick={() => {
-                  setBase('latam')
-                  const now = new Date()
-                  setToast({ title: 'Base alterada para LATAM', subtitle: `às ${now.toLocaleTimeString()}` })
-                  setTimeout(() => setToast(null), 2500)
-                }}
-                style={{ padding: '0.45rem 0.65rem', borderRadius: 8, border: '1px solid', borderColor: base === 'latam' ? '#0ea5e9' : '#334155', background: 'transparent', color: '#e5e7eb', cursor: 'pointer' }}
-              >LATAM</button>
-              <button
-                type="button"
-                onClick={() => {
-                  setBase('historico')
-                  const now = new Date()
-                  setToast({ title: 'Base alterada para HISTÓRICO', subtitle: `às ${now.toLocaleTimeString()}` })
-                  setTimeout(() => setToast(null), 2500)
-                }}
-                style={{ padding: '0.45rem 0.65rem', borderRadius: 8, border: '1px solid', borderColor: base === 'historico' ? '#0ea5e9' : '#334155', background: 'transparent', color: '#e5e7eb', cursor: 'pointer' }}
-              >Histórico</button>
-            </div>
-
-            <FlightsSearch base={base} />
+              />
+            )}
+            {mode === 'results' && (
+              <FlightsResults
+                data={lastResults}
+                onBack={() => setMode('search')}
+              />
+            )}
           </>
         ) : (
           <>

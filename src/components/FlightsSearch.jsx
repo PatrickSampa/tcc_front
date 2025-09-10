@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 
-export default function FlightsSearch({ base = 'azul' }) {
+export default function FlightsSearch({ base = 'azul', onSearch }) {
   const [tripType, setTripType] = useState('roundtrip')
   const [from, setFrom] = useState('São Paulo (GRU)')
   const [to, setTo] = useState('Rio de Janeiro (SDU)')
@@ -27,8 +27,8 @@ export default function FlightsSearch({ base = 'azul' }) {
     e?.preventDefault()
     if (!canSearch) return
     setIsLoading(true)
-    // Simulação: gera resultados fake semelhantes a um metabuscador
-    await new Promise(r => setTimeout(r, 600))
+    // Simulação: gera resultados fake semelhantes a um metabuscador (5s)
+    await new Promise(r => setTimeout(r, 5000))
     const airlinesByBase = base === 'latam' ? ['LATAM'] : base === 'historico' ? ['Varig', 'TAM', 'VASP'] : ['Azul']
     const logosByBase = base === 'latam' ? ['🟥'] : base === 'historico' ? ['🟪', '🟥', '⬛'] : ['🟦']
     const fake = Array.from({ length: 5 }).map((_, i) => ({
@@ -48,6 +48,15 @@ export default function FlightsSearch({ base = 'azul' }) {
       if (sort === 'duration') return a.duration.localeCompare(b.duration)
       return 0
     })
+    if (onSearch) {
+      onSearch({
+        base,
+        criteria: { tripType, from, to, departDate, returnDate, passengers, cabin, sort },
+        results: sorted
+      })
+      setIsLoading(false)
+      return
+    }
     setResults(sorted)
     setIsLoading(false)
   }
@@ -161,33 +170,44 @@ export default function FlightsSearch({ base = 'azul' }) {
         </div>
       </div>
 
-      <div className="results" style={{ display: 'grid', gap: '0.75rem' }}>
-        {results.length === 0 ? (
-          <div style={{ color: '#9ca3af' }}>
-            {isLoading ? 'Carregando resultados…' : 'Inicie uma busca para ver opções de voos.'}
-          </div>
-        ) : (
-          results.map(r => (
-            <div key={r.id} style={styles.resultCard}>
-              <div style={{ fontSize: 28 }} aria-hidden>{r.logo}</div>
-              <div>
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                  <strong style={{ color: '#e5e7eb' }}>{r.airline}</strong>
-                  {r.refundable && <span style={styles.badge}>Reembolsável</span>}
-                  {r.stops === 0 ? <span style={{ color: '#22c55e', fontSize: 12 }}>Direto</span> : <span style={{ color: '#f59e0b', fontSize: 12 }}>{r.stops} escala(s)</span>}
-                </div>
-                <div style={{ color: '#9ca3af', marginTop: 4 }}>
-                  {r.departTime} → {r.arriveTime} · {r.duration} · {cabin === 'economy' ? 'Econômica' : cabin}
-                </div>
-              </div>
-              <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: 18, fontWeight: 700, color: '#e5e7eb' }}>R$ {r.price.toFixed(0)}</div>
-                <button type="button" style={{ ...styles.ghost, marginTop: 6 }}>Selecionar</button>
-              </div>
+      {!onSearch && (
+        <div className="results" style={{ display: 'grid', gap: '0.75rem' }}>
+          {results.length === 0 ? (
+            <div style={{ color: '#9ca3af' }}>
+              {isLoading ? 'Carregando resultados…' : 'Inicie uma busca para ver opções de voos.'}
             </div>
-          ))
-        )}
-      </div>
+          ) : (
+            results.map(r => (
+              <div key={r.id} style={styles.resultCard}>
+                <div style={{ fontSize: 28 }} aria-hidden>{r.logo}</div>
+                <div>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <strong style={{ color: '#e5e7eb' }}>{r.airline}</strong>
+                    {r.refundable && <span style={styles.badge}>Reembolsável</span>}
+                    {r.stops === 0 ? <span style={{ color: '#22c55e', fontSize: 12 }}>Direto</span> : <span style={{ color: '#f59e0b', fontSize: 12 }}>{r.stops} escala(s)</span>}
+                  </div>
+                  <div style={{ color: '#9ca3af', marginTop: 4 }}>
+                    {r.departTime} → {r.arriveTime} · {r.duration} · {cabin === 'economy' ? 'Econômica' : cabin}
+                  </div>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontSize: 18, fontWeight: 700, color: '#e5e7eb' }}>R$ {r.price.toFixed(0)}</div>
+                  <button type="button" style={{ ...styles.ghost, marginTop: 6 }}>Selecionar</button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {isLoading && (
+        <div className="loading-overlay">
+          <div style={{ display: 'grid', gap: '0.75rem', placeItems: 'center', padding: '1rem', background: '#0b1220', border: '1px solid #1f2937', borderRadius: 12 }}>
+            <div className="spinner" />
+            <div style={{ color: '#9ca3af' }}>Buscando voos…</div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
